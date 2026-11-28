@@ -1,0 +1,17 @@
+{
+  "name": "example_oneclick",
+  "description": "示例模板：23:58 手动填好日程与仪器停在最后一步，00:00:00 自动点击确认预定 3 次（请勿直接使用此示例坐标，先用 record 录制你屏幕上的实际按钮位置）",
+  "default_lead_ms": 25,
+  "activate_dingtalk": true,
+  "steps": [
+    {
+      "action": "click",
+      "label": "点击确认预定按钮",
+      "x": 960.0,
+      "y": 720.0,
+      "repeat": 3,
+      "interval_ms": 80,
+      "delay_ms": 0
+    }
+  ]
+}
