@@ -1,0 +1,11 @@
+rooms_catalog.json
+tasks_state.json
+server.log
+*.log
+__pycache__/
+*.py[cod]
+.env
+.env.*
+profiles/*
+!profiles/example_oneclick.json
+.DS_Store

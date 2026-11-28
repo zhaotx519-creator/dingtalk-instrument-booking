@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chen Lab 仪器定时预约助手</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --success: #059669;
+    --success-soft: #ecfdf5;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  .brand-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .status-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: #f3f4f6;
+    color: #374151;
+    border: 1px solid var(--border);
+  }
+  .pill.ok { background: var(--success-soft); color: var(--success); border-color: #a7f3d0; }
+  .pill.err { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  .container {
+    max-width: 1220px;
+    margin: 20px auto;
+    padding: 0 20px 36px;
+    display: grid;
+    grid-template-columns: minmax(420px, 1.15fr) minmax(360px, 0.85fr);
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 920px) {
+    .container { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+
+  .card-title {
+    margin: 0 0 16px;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .section { margin-bottom: 18px; }
+  .section:last-child { margin-bottom: 0; }
+  .label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+  }
+  .sub-hint { font-weight: 400; font-size: 12px; color: var(--muted); }
+
+  input[type="text"], input[type="date"], input[type="time"], input[type="number"], select {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    user-select: none;
+  }
+  .btn:hover:not(:disabled) { background: #f9fafb; border-color: #d1d5db; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-danger { color: var(--danger); border-color: #fecaca; background: #fff; }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-soft); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn-ghost:hover:not(:disabled) { background: #f3f4f6; color: var(--text); }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: #4b5563;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .chip:hover { border-color: #9ca3af; }
+  .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .selected-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 30px;
+    padding: 6px 8px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    background: #fafafa;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .sel-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .sel-tag button {
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1;
+    opacity: 0.7;
+  }
+  .sel-tag button:hover { opacity: 1; }
+
+  .room-list {
+    margin-top: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    max-height: 210px;
+    overflow-y: auto;
+    divide-y: 1px solid var(--border);
+  }
+  .room-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 11px;
+    border-bottom: 1px solid #f3f4f6;
+    cursor: pointer;
+    transition: background .1s;
+    gap: 8px;
+  }
+  .room-item:last-child { border-bottom: none; }
+  .room-item:hover { background: #f9fafb; }
+  .room-item.checked { background: var(--primary-soft); }
+  .room-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .room-left input { width: auto; margin: 0; accent-color: var(--primary); }
+  .room-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-meta { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row-3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .row, .row-3 { grid-template-columns: 1fr; } }
+
+  .quick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+
+  .busy-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    display: none;
+  }
+  .busy-box.show { display: block; }
+  .busy-item { margin-bottom: 6px; }
+  .busy-item:last-child { margin-bottom: 0; }
+  .busy-slots { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .busy-tag {
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 11.5px;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .free-tag {
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--success-soft);
+    color: var(--success);
+    font-size: 11.5px;
+  }
+
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #f3f4f6;
+    padding: 3px;
+    border-radius: 9px;
+    gap: 3px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #4b5563;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .seg button.active {
+    background: #fff;
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.07);
+  }
+
+  details.adv {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: #fafafa;
+  }
+  details.adv summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-weight: 500;
+    user-select: none;
+  }
+  details.adv[open] summary { margin-bottom: 10px; color: var(--text); }
+
+  .action-bar {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .action-bar .btn-primary { flex: 1; padding: 10px 16px; font-size: 14px; font-weight: 600; }
+
+  /* Right column: tasks */
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .task-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+    background: #fff;
+  }
+  .task-card:last-child { margin-bottom: 0; }
+  .task-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge.waiting { background: var(--primary-soft); color: var(--primary); }
+  .badge.preheating, .badge.firing { background: var(--warn-soft); color: var(--warn); }
+  .badge.succeeded { background: var(--success-soft); color: var(--success); }
+  .badge.failed { background: var(--danger-soft); color: var(--danger); }
+  .badge.cancelled, .badge.revoked { background: #f3f4f6; color: #6b7280; }
+
+  .countdown {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+    letter-spacing: 0.02em;
+    margin: 4px 0 8px;
+  }
+
+  .task-info { font-size: 13px; color: #374151; }
+  .task-info div { margin-bottom: 3px; }
+  .task-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .log-box {
+    margin-top: 10px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+    max-height: 150px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .tip-footer {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #111827;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .2s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">仪</div>
+    <span>Chen Lab 仪器定时预约助手</span>
+  </div>
+  <div class="status-strip">
+    <span id="authPill" class="pill"><span class="dot"></span>检查登录中...</span>
+    <span id="clockPill" class="pill mono">阿里云时钟 --:--:--</span>
+    <button class="btn btn-sm" id="btnSyncClock" title="重新校准阿里云 NTP 与启动耗时">重新对时</button>
+    <button class="btn btn-sm" id="btnSyncRooms" title="从钉钉重新同步最新仪器名录">刷新仪器库</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 左栏：新建任务 -->
+  <section class="card">
+    <h2 class="card-title">
+      <span>新建预约任务</span>
+      <span class="sub-hint" id="roomCountHint">加载中...</span>
+    </h2>
+
+    <!-- 1. 选仪器 -->
+    <div class="section">
+      <div class="label">
+        <span>1. 选择仪器（可多选，最多 5 台同时锁）</span>
+        <button class="btn btn-sm btn-ghost" id="btnClearRooms">清空已选</button>
+      </div>
+      <div id="selectedBar" class="selected-bar">
+        <span class="sub-hint">暂未选择，请在下方勾选</span>
+      </div>
+      <div class="chips" id="groupChips" style="margin-bottom: 8px;"></div>
+      <input type="text" id="roomSearch" placeholder="输入关键词搜索，如：冷冻切片、Thunder、定位仪、激光器..." />
+      <div class="room-list" id="roomList"></div>
+    </div>
+
+    <!-- 2. 预约日期与时段 -->
+    <div class="section">
+      <div class="label">
+        <span>2. 预约日期与时段</span>
+        <button class="btn btn-sm" id="btnCheckBusy">查当日占用</button>
+      </div>
+      <div class="row-3">
+        <div>
+          <input type="date" id="bookDate" />
+        </div>
+        <div>
+          <select id="startTime"></select>
+        </div>
+        <div>
+          <select id="endTime"></select>
+        </div>
+      </div>
+      <div class="quick-row">
+        <button class="chip" data-day-offset="1">明天</button>
+        <button class="chip" data-day-offset="2">+2天</button>
+        <button class="chip" data-day-offset="3">+3天</button>
+        <button class="chip" data-day-offset="7">+7天</button>
+        <button class="chip" data-day-offset="14">+14天</button>
+        <span style="width:1px;background:var(--border);margin:0 2px;"></span>
+        <button class="chip" data-slot="09:00,12:00">上午 9-12</button>
+        <button class="chip" data-slot="13:30,17:30">下午 13:30-17:30</button>
+        <button class="chip" data-slot="18:00,22:00">晚上 18-22</button>
+      </div>
+      <div id="busyBox" class="busy-box"></div>
+    </div>
+
+    <!-- 3. 日程标题 -->
+    <div class="section">
+      <div class="label"><span>3. 钉钉日程标题</span></div>
+      <input type="text" id="bookTitle" value="仪器实验预约" placeholder="例如：切片实验 / 病毒注射手术" />
+    </div>
+
+    <!-- 4. 开抢方式 -->
+    <div class="section">
+      <div class="label"><span>4. 执行时机</span></div>
+      <div class="seg" style="margin-bottom: 10px;">
+        <button type="button" id="modeScheduled" class="active">定时开抢（推荐凌晨 00:00）</button>
+        <button type="button" id="modeNow">立即预约</button>
+      </div>
+      <div id="scheduleBox">
+        <div class="row" style="margin-bottom: 10px;">
+          <div>
+            <input type="text" id="atTime" value="00:00:00" placeholder="如 00:00:00 或 08:00:00" />
+          </div>
+          <div class="quick-row" style="margin-top:0;align-items:center;">
+            <button class="chip" data-at="00:00:00">零点 00:00</button>
+            <button class="chip" data-at="08:00:00">早8点</button>
+            <button class="chip" data-in="10">10秒后(测试)</button>
+          </div>
+        </div>
+
+        <div class="label" style="margin-bottom:6px;">
+          <span>连续保险机制（防提前/延迟误差）</span>
+        </div>
+        <div class="chips" id="insuranceChips">
+          <button type="button" class="chip" data-ins="standard">标准连射 · 8发(1.1秒)</button>
+          <button type="button" class="chip active" data-ins="strong">必中加强 · 15发(2.1秒 推荐)</button>
+          <button type="button" class="chip" data-ins="ultra">超宽保险 · 25发(3.8秒)</button>
+        </div>
+        <div class="sub-hint" style="margin-top:6px;">
+          已开启<strong>开抢前 10 分钟自动巡航标定</strong>（在倒计时 10分 / 5分 / 2分 / 20秒 自动做 4 轮多样本对时 + 钉钉网关延时实测，取中位数与截尾均值锁定提前量），现在挂好就不用再管时钟漂移了。
+        </div>
+      </div>
+    </div>
+
+    <!-- 高级设置（默认折叠） -->
+    <details class="adv">
+      <summary>高级微调（已开启无缝连射保险，通常不用改）</summary>
+      <div class="row" style="margin-bottom: 8px;">
+        <div>
+          <div class="sub-hint" style="margin-bottom:4px;">首枪提前补偿 (ms，留空自动)</div>
+          <input type="number" id="netLeadMs" placeholder="自动 (约 240)" min="0" max="1500" />
+        </div>
+        <div>
+          <div class="sub-hint" style="margin-bottom:4px;">连射间隔 (ms，留空自动)</div>
+          <input type="number" id="intervalMs" placeholder="自动 (120)" min="60" max="1000" />
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:#374151;cursor:pointer;">
+        <input type="checkbox" id="singleStep" style="width:auto;" />
+        跳过提前 45 秒预热建日程（仅当服务端不允许先建空日程时勾选）
+      </label>
+    </details>
+
+    <div class="action-bar">
+      <button class="btn btn-primary" id="btnSubmit">开始定时挂机</button>
+      <button class="btn" id="btnDryRun" title="走完整对时与三波发射流程，但不真的写入钉钉">演练测试</button>
+    </div>
+  </section>
+
+  <!-- 右栏：任务与日志 -->
+  <section class="card">
+    <h2 class="card-title">
+      <span>当前任务与实时日志</span>
+      <span class="sub-hint" id="wakeHint">空闲</span>
+    </h2>
+    <div id="taskList">
+      <div class="empty-state">暂无任务。在左侧选好仪器和时间后点击开始即可。</div>
+    </div>
+    <div class="tip-footer">
+      <strong>挂机提示：</strong>有定时任务等待时会自动开启 Mac 防休眠（<code>caffeinate</code>），且会在开抢前 30 秒自动二次校准阿里云时钟。凌晨挂机请保持电脑<strong>插电、不合盖</strong>（屏幕调暗不影响）。
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const state = {
+  rooms: [],
+  groups: [],
+  activeGroup: '全部',
+  selectedIds: new Set(),
+  mode: 'scheduled',
+  insurance: 'strong',
+  inSecOverride: null,
+  serverOffsetFromBrowserMs: 0, // server_ms ≈ Date.now() + serverOffsetFromBrowserMs
+  ntpInfo: null,
+  bootMs: 360,
+  tasks: [],
+};
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function fmtDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function initTimeSelects() {
+  const opts = [];
+  for (let h = 0; h < 24; h++) {
+    for (let m of [0, 30]) {
+      const s = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      opts.push(`<option value="${s}">${s}</option>`);
+    }
+  }
+  opts.push('<option value="23:59">23:59</option>');
+  $('startTime').innerHTML = opts.join('');
+  $('endTime').innerHTML = opts.join('');
+  $('startTime').value = '09:00';
+  $('endTime').value = '12:00';
+
+  const tomorrow = new Date(Date.now() + 86400000);
+  $('bookDate').value = fmtDate(tomorrow);
+}
+
+function renderGroups() {
+  const names = ['全部', ...state.groups.map(g => g.groupName)];
+  $('groupChips').innerHTML = names.map(name =>
+    `<button type="button" class="chip ${state.activeGroup === name ? 'active' : ''}" data-group="${name}">${name}</button>`
+  ).join('');
+}
+
+function renderSelected() {
+  const bar = $('selectedBar');
+  if (state.selectedIds.size === 0) {
+    bar.innerHTML = '<span class="sub-hint">暂未选择，请在下方勾选</span>';
+    return;
+  }
+  const byId = new Map(state.rooms.map(r => [r.roomId, r]));
+  bar.innerHTML = [...state.selectedIds].map(id => {
+    const r = byId.get(id);
+    const name = r ? r.roomName : id;
+    return `<span class="sel-tag">${escapeHtml(name)}<button type="button" data-unselect="${id}">&times;</button></span>`;
+  }).join('');
+}
+
+function renderRoomList() {
+  const kw = $('roomSearch').value.trim().toLowerCase();
+  const list = state.rooms.filter(r => {
+    const gp = r.fullGroupPath || '未分组';
+    if (state.activeGroup !== '全部' && gp !== state.activeGroup) return false;
+    if (kw && !r.roomName.toLowerCase().includes(kw) && !gp.toLowerCase().includes(kw)) return false;
+    return true;
+  });
+
+  $('roomCountHint').textContent = `共 ${state.rooms.length} 台仪器`;
+  if (list.length === 0) {
+    $('roomList').innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;">没有匹配的仪器</div>';
+    return;
+  }
+  $('roomList').innerHTML = list.map(r => {
+    const checked = state.selectedIds.has(r.roomId);
+    return `
+      <div class="room-item ${checked ? 'checked' : ''}" data-room-id="${r.roomId}">
+        <div class="room-left">
+          <input type="checkbox" ${checked ? 'checked' : ''} tabindex="-1" />
+          <span class="room-name">${escapeHtml(r.roomName)}</span>
+        </div>
+        <span class="room-meta">${escapeHtml(r.fullGroupPath || '')}${r.supportRecurring ? ' · 可周期' : ''}</span>
+      </div>`;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function toggleRoom(id) {
+  if (state.selectedIds.has(id)) {
+    state.selectedIds.delete(id);
+  } else {
+    if (state.selectedIds.size >= 5) {
+      showToast('单次预约最多同时绑定 5 台仪器');
+      return;
+    }
+    state.selectedIds.add(id);
+  }
+  renderSelected();
+  renderRoomList();
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  $('modeScheduled').classList.toggle('active', mode === 'scheduled');
+  $('modeNow').classList.toggle('active', mode === 'now');
+  $('scheduleBox').style.display = mode === 'scheduled' ? 'block' : 'none';
+  $('btnSubmit').textContent = mode === 'scheduled' ? '开始定时挂机' : '立即预约';
+}
+
+function renderTasks() {
+  const container = $('taskList');
+  const activeCount = state.tasks.filter(t => ['waiting', 'preheating', 'firing'].includes(t.status)).length;
+  $('wakeHint').textContent = activeCount > 0 ? `防休眠已开启 · ${activeCount} 个运行中` : '空闲';
+
+  if (state.tasks.length === 0) {
+    container.innerHTML = '<div class="empty-state">暂无任务。在左侧选好仪器和时间后点击开始即可。</div>';
+    return;
+  }
+
+  const labelMap = {
+    waiting: '等待开抢',
+    preheating: '预热建日程',
+    firing: '正在发射',
+    succeeded: '预约成功',
+    failed: '未成功',
+    cancelled: '已取消',
+    revoked: '已撤销预约',
+  };
+
+  container.innerHTML = state.tasks.map(t => {
+    const isActive = ['waiting', 'preheating', 'firing'].includes(t.status);
+    const cdHtml = (t.status === 'waiting' && t.fire_ts)
+      ? `<div class="countdown mono" data-target-ts="${t.target_ts}">--:--:--</div>`
+      : '';
+    const dryBadge = t.dry_run ? '<span class="pill" style="padding:2px 7px;font-size:11px;">演练</span>' : '';
+    const verBadge = t.verified ? '<span class="pill ok" style="padding:2px 7px;font-size:11px;">已二次核验</span>' : '';
+
+    const btns = [];
+    if (isActive) {
+      btns.push(`<button class="btn btn-sm btn-danger" data-cancel-task="${t.id}">取消任务</button>`);
+    }
+    if (t.status === 'succeeded' && t.event_id && !t.dry_run) {
+      btns.push(`<button class="btn btn-sm btn-danger" data-revoke-task="${t.id}">撤销该预约（释放仪器）</button>`);
+    }
+    if (!isActive) {
+      btns.push(`<button class="btn btn-sm btn-ghost" data-remove-task="${t.id}">清除记录</button>`);
+    }
+
+    return `
+      <div class="task-card">
+        <div class="task-head">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="badge ${t.status}">${labelMap[t.status] || t.status}</span>
+            ${dryBadge}${verBadge}
+          </div>
+          <span class="sub-hint mono">${escapeHtml(t.target_display || '')}</span>
+        </div>
+        ${cdHtml}
+        <div class="task-info">
+          <div><strong>仪器：</strong>${escapeHtml(t.room_names.join(' + '))}</div>
+          <div><strong>时段：</strong><span class="mono">${escapeHtml(t.date)} ${escapeHtml(t.start_time)}–${escapeHtml(t.end_time)}</span></div>
+          <div><strong>标题：</strong>${escapeHtml(t.title)}</div>
+        </div>
+        <div class="task-actions">${btns.join('')}</div>
+        <div class="log-box">${escapeHtml((t.logs || []).join('\n'))}</div>
+      </div>`;
+  }).join('');
+
+  updateCountdowns();
+}
+
+function updateCountdowns() {
+  const nowServerMs = Date.now() + state.serverOffsetFromBrowserMs;
+  const d = new Date(nowServerMs);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  const offStr = state.ntpInfo
+    ? ` (${state.ntpInfo.offset_ms >= 0 ? '+' : ''}${state.ntpInfo.offset_ms.toFixed(1)}${state.ntpInfo.jitter_ms != null ? '±' + state.ntpInfo.jitter_ms.toFixed(1) : ''}ms${state.arrivalMs ? ' · 链路' + Math.round(state.arrivalMs) + 'ms' : ''})`
+    : '';
+  $('clockPill').textContent = `阿里云时钟 ${hh}:${mm}:${ss}${offStr}`;
+
+  document.querySelectorAll('.countdown[data-target-ts]').forEach(el => {
+    const targetMs = Number(el.dataset.targetTs) * 1000;
+    const diff = Math.max(0, targetMs - nowServerMs);
+    const totalSec = Math.floor(diff / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const ms = Math.floor((diff % 1000) / 100);
+    el.textContent = totalSec < 60
+      ? `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${ms}`
+      : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  });
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function loadInitial() {
+  try {
+    const data = await api('/api/status');
+    applyStatus(data);
+  } catch (e) {
+    showToast('连接本地服务失败：' + e.message);
+  }
+}
+
+function applyStatus(data) {
+  if (data.server_now_ms) {
+    state.serverOffsetFromBrowserMs = data.server_now_ms - Date.now();
+  }
+  if (data.clock) state.ntpInfo = data.clock;
+  if (data.boot_ms) state.bootMs = data.boot_ms;
+  if (data.arrival_ms) state.arrivalMs = data.arrival_ms;
+
+  const ap = $('authPill');
+  if (data.auth && data.auth.authenticated) {
+    ap.className = 'pill ok';
+    const user = data.auth.user || '已登录';
+    const corp = data.auth.corp ? ` · ${data.auth.corp}` : '';
+    ap.innerHTML = `<span class="dot"></span>${escapeHtml(user + corp)}`;
+  } else {
+    ap.className = 'pill err';
+    ap.innerHTML = `<span class="dot"></span>钉钉未登录`;
+  }
+
+  if (data.groups) {
+    state.groups = data.groups;
+    renderGroups();
+  }
+  if (data.rooms) {
+    state.rooms = data.rooms;
+    renderSelected();
+    renderRoomList();
+  }
+  if (data.tasks) {
+    state.tasks = data.tasks;
+    renderTasks();
+  }
+}
+
+async function pollTasks() {
+  try {
+    const data = await api('/api/tasks');
+    if (data.server_now_ms) {
+      state.serverOffsetFromBrowserMs = data.server_now_ms - Date.now();
+    }
+    if (data.clock) state.ntpInfo = data.clock;
+    if (data.arrival_ms) state.arrivalMs = data.arrival_ms;
+    if (data.auth) {
+      const ap = $('authPill');
+      if (data.auth.authenticated) {
+        ap.className = 'pill ok';
+        const user = data.auth.user || '已登录';
+        const corp = data.auth.corp ? ` · ${data.auth.corp}` : '';
+        ap.innerHTML = `<span class="dot"></span>${escapeHtml(user + corp)}`;
+      } else {
+        ap.className = 'pill err';
+        ap.innerHTML = `<span class="dot"></span>钉钉未登录`;
+      }
+    }
+    state.tasks = data.tasks || [];
+    renderTasks();
+  } catch (_) {}
+}
+
+async function submitBooking(dryRun) {
+  const roomIds = [...state.selectedIds];
+  if (roomIds.length === 0) {
+    showToast('请先在上方勾选至少 1 台仪器');
+    return;
+  }
+  const date = $('bookDate').value;
+  const startTime = $('startTime').value;
+  const endTime = $('endTime').value;
+  if (!date || !startTime || !endTime) {
+    showToast('请选择完整的日期和时段');
+    return;
+  }
+  if (startTime >= endTime) {
+    showToast('结束时间必须晚于开始时间');
+    return;
+  }
+
+  const payload = {
+    room_ids: roomIds,
+    date,
+    start_time: startTime,
+    end_time: endTime,
+    title: $('bookTitle').value.trim() || '仪器实验预约',
+    mode: state.mode,
+    insurance: state.insurance,
+    at_time: $('atTime').value.trim() || '00:00:00',
+    in_sec: state.inSecOverride,
+    net_lead_ms: $('netLeadMs').value.trim() === '' ? null : Number($('netLeadMs').value),
+    interval_ms: $('intervalMs').value.trim() === '' ? null : Number($('intervalMs').value),
+    single_step: $('singleStep').checked,
+    dry_run: dryRun,
+  };
+  state.inSecOverride = null;
+
+  try {
+    const res = await api('/api/tasks', { method: 'POST', body: JSON.stringify(payload) });
+    showToast(dryRun ? '已启动演练任务' : (state.mode === 'now' ? '已提交立即预约' : '已加入定时挂机队列'));
+    state.tasks = res.tasks || state.tasks;
+    renderTasks();
+  } catch (e) {
+    showToast('创建失败：' + e.message);
+  }
+}
+
+// Event bindings
+$('groupChips').addEventListener('click', e => {
+  const btn = e.target.closest('[data-group]');
+  if (!btn) return;
+  state.activeGroup = btn.dataset.group;
+  renderGroups();
+  renderRoomList();
+});
+
+$('roomSearch').addEventListener('input', renderRoomList);
+
+$('roomList').addEventListener('click', e => {
+  const item = e.target.closest('[data-room-id]');
+  if (!item) return;
+  toggleRoom(item.dataset.roomId);
+});
+
+$('selectedBar').addEventListener('click', e => {
+  const btn = e.target.closest('[data-unselect]');
+  if (!btn) return;
+  toggleRoom(btn.dataset.unselect);
+});
+
+$('btnClearRooms').addEventListener('click', () => {
+  state.selectedIds.clear();
+  renderSelected();
+  renderRoomList();
+});
+
+document.querySelectorAll('[data-day-offset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const days = Number(btn.dataset.dayOffset);
+    const d = new Date(Date.now() + state.serverOffsetFromBrowserMs + days * 86400000);
+    $('bookDate').value = fmtDate(d);
+  });
+});
+
+document.querySelectorAll('[data-slot]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const [s, e] = btn.dataset.slot.split(',');
+    $('startTime').value = s;
+    $('endTime').value = e;
+  });
+});
+
+$('modeScheduled').addEventListener('click', () => setMode('scheduled'));
+$('modeNow').addEventListener('click', () => setMode('now'));
+
+$('insuranceChips').addEventListener('click', e => {
+  const btn = e.target.closest('[data-ins]');
+  if (!btn) return;
+  state.insurance = btn.dataset.ins;
+  $('insuranceChips').querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+});
+
+document.querySelectorAll('[data-at]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.inSecOverride = null;
+    $('atTime').value = btn.dataset.at;
+  });
+});
+document.querySelectorAll('[data-in]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const sec = Number(btn.dataset.in);
+    state.inSecOverride = sec;
+    $('atTime').value = `${sec}秒后`;
+  });
+});
+$('atTime').addEventListener('input', () => {
+  if (!$('atTime').value.endsWith('秒后')) state.inSecOverride = null;
+});
+
+$('btnSubmit').addEventListener('click', () => submitBooking(false));
+$('btnDryRun').addEventListener('click', () => submitBooking(true));
+
+$('btnCheckBusy').addEventListener('click', async () => {
+  const roomIds = [...state.selectedIds];
+  if (roomIds.length === 0) {
+    showToast('请先勾选要查询的仪器');
+    return;
+  }
+  const date = $('bookDate').value;
+  const box = $('busyBox');
+  box.classList.add('show');
+  box.innerHTML = '正在查询钉钉实时占用情况...';
+  try {
+    const res = await api('/api/busy', { method: 'POST', body: JSON.stringify({ room_ids: roomIds, date }) });
+    const items = res.items || [];
+    box.innerHTML = items.map(it => {
+      const slots = it.slots || [];
+      const tags = slots.length === 0
+        ? '<span class="free-tag">全天空闲</span>'
+        : slots.map(s => `<span class="busy-tag">${escapeHtml(s)}</span>`).join('');
+      return `<div class="busy-item"><strong>${escapeHtml(it.room_name)}</strong> (${escapeHtml(date)})<div class="busy-slots">${tags}</div></div>`;
+    }).join('');
+  } catch (e) {
+    box.innerHTML = `<span style="color:var(--danger);">查询失败：${escapeHtml(e.message)}</span>`;
+  }
+});
+
+$('btnSyncClock').addEventListener('click', async () => {
+  const btn = $('btnSyncClock');
+  btn.disabled = true;
+  btn.textContent = '对时中...';
+  try {
+    const data = await api('/api/sync-clock', { method: 'POST' });
+    applyStatus(data);
+    showToast(`融合${data.rounds_fused || 1}轮中位数：偏差 ${data.clock.offset_ms.toFixed(1)}±${(data.clock.jitter_ms || 0).toFixed(1)}ms，单程链路 ${Math.round(data.arrival_ms)}ms`);
+  } catch (e) {
+    showToast('对时失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '重新对时';
+  }
+});
+
+$('btnSyncRooms').addEventListener('click', async () => {
+  const btn = $('btnSyncRooms');
+  btn.disabled = true;
+  btn.textContent = '同步中...';
+  try {
+    const data = await api('/api/sync-rooms', { method: 'POST' });
+    applyStatus(data);
+    showToast(`已同步 ${data.rooms.length} 台仪器`);
+  } catch (e) {
+    showToast('同步失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '刷新仪器库';
+  }
+});
+
+$('taskList').addEventListener('click', async e => {
+  const cancelBtn = e.target.closest('[data-cancel-task]');
+  if (cancelBtn) {
+    const id = cancelBtn.dataset.cancelTask;
+    try {
+      const res = await api(`/api/tasks/${id}/cancel`, { method: 'POST' });
+      state.tasks = res.tasks;
+      renderTasks();
+      showToast('任务已取消');
+    } catch (err) { showToast(err.message); }
+    return;
+  }
+
+  const revokeBtn = e.target.closest('[data-revoke-task]');
+  if (revokeBtn) {
+    const id = revokeBtn.dataset.revokeTask;
+    if (!confirm('确定撤销这条钉钉预约并立即释放对应仪器吗？')) return;
+    revokeBtn.disabled = true;
+    revokeBtn.textContent = '撤销中...';
+    try {
+      const res = await api(`/api/tasks/${id}/revoke`, { method: 'POST' });
+      state.tasks = res.tasks;
+      renderTasks();
+      showToast('已撤销预约并释放仪器');
+    } catch (err) {
+      showToast('撤销失败：' + err.message);
+      revokeBtn.disabled = false;
+      revokeBtn.textContent = '撤销该预约（释放仪器）';
+    }
+    return;
+  }
+
+  const removeBtn = e.target.closest('[data-remove-task]');
+  if (removeBtn) {
+    const id = removeBtn.dataset.removeTask;
+    try {
+      const res = await api(`/api/tasks/${id}`, { method: 'DELETE' });
+      state.tasks = res.tasks;
+      renderTasks();
+    } catch (err) { showToast(err.message); }
+  }
+});
+
+initTimeSelects();
+loadInitial();
+setInterval(updateCountdowns, 200);
+setInterval(pollTasks, 1200);
+</script>
+</body>
+</html>
